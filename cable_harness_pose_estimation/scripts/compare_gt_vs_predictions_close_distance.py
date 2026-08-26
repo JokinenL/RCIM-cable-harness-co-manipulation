@@ -280,8 +280,7 @@ class CustomYoloPoseModelEvaluator():
         else:
             raise ValueError(f"Unknown marker type: {marker}")
 
-       
-                
+
     def draw_keypoints(self, tau=TAU):
         print(f"\nComputing and displaying results...")
         kps_pred, obj_conf, img_shape = self.get_keypoint_predictions()
@@ -289,24 +288,27 @@ class CustomYoloPoseModelEvaluator():
         h, w = img_shape
         kps_gt = self.get_yolo_label_data_as_keypoint_list(self.sample.label)
         cv_img = cv2.imread(self.sample.img)
+
+        # Drawing the ground-truth annotations with tolerance threshold ranges
         for i, kp_gt in enumerate(kps_gt):
-            kp_pred = kps_pred[i]
             x_gt = kp_gt[0]*w
             y_gt = kp_gt[1]*h
             visible_gt = (kp_gt[2] != 0) # 0 -> invisible; 1 -> occluded; 2 -> completely visible
-            x_pred, y_pred, kp_conf = kp_pred
-            inside_visible_area = (0 <= x_pred <= w) and (0 <= y_pred <= h) and not (x_pred == 0 and y_pred == 0)
-            visible_pred = (kp_conf >= tau) and inside_visible_area
             if visible_gt:
                 # KP itself
                 self.draw_marker(cv_img, x_gt, y_gt, GT_MARKER, GT_COLOR)
-                # cv2.putText(img=cv_img, text=str(i), org=(int(x_gt), int(y_gt)), color=KP_INDEX_COLOR, fontFace=1, fontScale=1, thickness=1)
-                # Tolerance areas
+                # Tolerance threshold ranges
                 cv2.circle(cv_img, (int(x_gt), int(y_gt)), radius=T1, color=COLOR_T1, lineType=cv2.LINE_AA, thickness=1)
                 cv2.circle(cv_img, (int(x_gt), int(y_gt)), radius=T2, color=COLOR_T2, lineType=cv2.LINE_AA, thickness=1)
+
+        # Drawing the predictions
+        for i, kp_gt in enumerate(kps_gt):
+            kp_pred = kps_pred[i]
+            x_pred, y_pred, kp_conf = kp_pred
+            inside_visible_area = (0 <= x_pred <= w) and (0 <= y_pred <= h) and not (x_pred == 0 and y_pred == 0)
+            visible_pred = (kp_conf >= tau) and inside_visible_area
             if visible_pred:
                 self.draw_marker(cv_img, x_pred, y_pred, PRED_MARKER, PRED_COLOR)
-                # cv2.putText(img=cv_img, text=str(i), org=(int(x_pred), int(y_pred)), color=KP_INDEX_COLOR, fontFace=1, fontScale=1, thickness=1)
         
         if self.display_legends:
             cv_img = self.legend_box_drawer.display_legends(cv_img)
