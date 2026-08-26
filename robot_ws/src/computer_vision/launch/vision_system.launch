@@ -1,0 +1,7 @@
+<launch>
+    <include file="$(find computer_vision)/launch/cameras.launch"/>
+    <node pkg="computer_vision" type="coordinate_computation_server.py" name="coordinate_computation_server"/>
+    <node pkg="computer_vision" type="human_pose_estimation_node.py" name="human_pose_estimation_node"/>
+    <node pkg="computer_vision" type="gesture_detection_filter.py" name="gesture_detection_filter"/>
+    <node pkg="computer_vision" type="harness_pose_estimation_node.py" name="harness_pose_estimation_node"/>
+</launch>

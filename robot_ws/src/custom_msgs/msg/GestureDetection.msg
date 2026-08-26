@@ -1,0 +1,3 @@
+bool gesture_detected
+bool human_frame_detected
+float32[3] wrist_location

@@ -1,0 +1,6 @@
+Keypoint keypoint_a
+Keypoint keypoint_b
+int32 camera_id
+time stamp
+---
+geometry_msgs/Pose grasping_pose

@@ -1,0 +1,4 @@
+float32[3] point_CF
+int32 camera_id
+---
+float32[3] point_RF

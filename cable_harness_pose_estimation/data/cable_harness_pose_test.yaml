@@ -1,0 +1,37 @@
+path: /home/lauri/RCIM-cable-harness-co-manipulation/cable_harness_pose_estimation/datasets/test # test dataset source directory
+output_dir: '/home/lauri/RCIM-cable-harness-co-manipulation/cable_harness_pose_estimation/output_images' # target directory for the produced outputs/results
+
+# Keypoints
+kpt_shape: [11, 3] # number of keypoints, number of dims (2 for x,y or 3 for x,y,visible)
+flip_idx: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+
+keypoints:
+  - kp0
+  - kp1
+  - kp2
+  - kp3
+  - kp4
+  - kp5
+  - kp6
+  - kp7
+  - kp8
+  - kp9
+  - kp10
+
+skeleton:
+  - [0, 1]
+  - [1, 2]
+  - [2, 5]
+  - [3, 4]
+  - [4, 5]
+  - [5, 6]
+  - [6, 7]
+  - [6, 8]
+  - [7, 8]
+  - [7, 9]
+  - [8, 9]
+  - [9, 10]
+
+# Classes dictionary
+names:
+    0: Cable harness

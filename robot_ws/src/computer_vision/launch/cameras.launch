@@ -1,0 +1,37 @@
+<!-- The rpy in the comment uses the extrinsic XYZ convention, which is the same as is used in a URDF. See
+    http://wiki.ros.org/geometry2/RotationMethods and https://en.wikipedia.org/wiki/Euler_angles for more info. -->
+<!-- xyz="0.0458961 -0.0368559 0.0567165" rpy="0.00536363 -0.00664639 1.54601" -->
+
+<!-- Args for the frontal view: -->
+<!-- args="0.234558 -0.231885 1.90853   0.931793 -0.0161767 -0.0110879 -0.36246 panda_link0 st_camera_color_optical_frame" />   -->
+<!-- Args for the side view (12.3.2026): -->
+<!-- args="-1.60272 1.17219 1.40594   0.61716 -0.598398 0.36186 -0.36068 panda_link0 st_camera_color_optical_frame" /> -->
+<!-- -->
+
+<launch>
+    <include file="$(find realsense2_camera)/launch/rs_camera.launch">
+        <arg name="camera" value="ee_camera"/>
+        <arg name="serial_no" value="919122070138"/>
+        <arg name="align_depth" value="true"/>
+        <arg name="publish_tf" value="false"/>
+    </include>
+
+    <include file="$(find realsense2_camera)/launch/rs_camera.launch">
+        <arg name="camera" value="st_camera"/>
+        <arg name="serial_no" value="819612070628"/>
+        <arg name="align_depth" value="true"/>
+        <arg name="publish_tf" value="false"/>
+    </include>
+
+    <node pkg="tf2_ros" type="static_transform_publisher" name="st_camera_link_broadcaster"
+        args="-1.60272 1.17219 1.40594   0.61716 -0.598398 0.36186 -0.36068 panda_link0 st_camera_color_optical_frame" />
+
+    <node pkg="tf2_ros" type="static_transform_publisher" name="ee_camera_link_broadcaster"
+        args="0.0458961 -0.0368559 0.0567165   -0.000400857 -0.00425145 0.698275 0.715817 panda_hand ee_camera_color_optical_frame" />
+
+</launch>
+
+<!--
+    <node pkg="rqt_image_view" type="rqt_image_view" name="rqt_image_view_1"/>
+    <node pkg="rqt_image_view" type="rqt_image_view" name="rqt_image_view_2"/>
+-->

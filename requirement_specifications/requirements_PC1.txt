@@ -1,0 +1,29 @@
+# Core ML / computer vision
+ultralytics==8.3.151
+torch==2.4.1
+torchvision==0.19.1
+opencv-python==4.11.0.86
+numpy==1.24.4
+scipy==1.10.1
+pillow==10.4.0
+
+# Plotting / numerical utilities
+matplotlib==3.7.5
+pandas==2.0.3
+
+# Camera support
+pyrealsense2==2.55.1.6486
+
+# Speech recognition / audio input
+vosk==0.3.45
+sounddevice==0.4.6
+word2number==1.1
+rapidfuzz==3.9.7
+
+# Geometry / post-processing utilities
+shapely==2.0.1
+
+# Common config / utility packages
+PyYAML==6.0.2
+requests==2.32.3
+tqdm==4.67.1

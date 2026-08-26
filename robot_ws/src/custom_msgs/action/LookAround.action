@@ -1,0 +1,10 @@
+# Goal
+
+---
+# Result
+int64 error_code
+string msg
+
+---
+# Feedback
+string msg

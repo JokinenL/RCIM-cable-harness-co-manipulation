@@ -1,0 +1,14 @@
+# Goal
+bool skip_calibration
+float32 shoulder_width
+bool reset
+
+---
+# Result
+bool calibrated_normally
+bool skipped
+bool reset
+
+---
+# Feedback
+string user_instructions
