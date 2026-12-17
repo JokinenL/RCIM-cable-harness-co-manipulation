@@ -32,6 +32,8 @@ from utilities_common.constants import (
     LEFT_ANKLE,
     RIGHT_ANKLE,
     HUMAN_SKELETON,
+    ST_CAMERA_TF_FRAME,
+    ROBOT_TF_FRAME
 )
 
 # Third value in addition to True or False for gesture detection state
@@ -49,12 +51,27 @@ class GestureDetector:
     to be considered a handover gesture.
 
     """
-    def __init__(self, shoulder_width=DEFAULT_SHOULDER_WIDTH, conf_thresh=0.25):
+    def __init__(self,
+                 shoulder_width=DEFAULT_SHOULDER_WIDTH,
+                 conf_thresh=0.25,
+                 wrist_location_publishing_frame=ROBOT_TF_FRAME,
+                 omit_shoulder_correction=False):
         self.bridge = CvBridge()
         self.coordinate_computation_client = CoordinateComputationClient()
         self.keypoint_detector = HumanKeypointDetector(conf_thresh=conf_thresh)
         self.set_shoulder_width(shoulder_width)
         self.external_reset_during_ongoing_process = False
+        if wrist_location_publishing_frame not in [ST_CAMERA_TF_FRAME, ROBOT_TF_FRAME]:
+            rospy.logerr(f"Invalid wrist_location_publishing_frame: {wrist_location_publishing_frame}! "
+                         f"Must be either ROBOT_TF_FRAME='{ROBOT_TF_FRAME}' (default for using the full system) "
+                         f"or ST_CAMERA_TF_FRAME='{ST_CAMERA_TF_FRAME}' (only for isolated testing of the gesture detector). "
+                         f"Changing back to default (ROBOT_TF_FRAME='{ROBOT_TF_FRAME}').\n")
+            wrist_location_publishing_frame = ROBOT_TF_FRAME
+        elif wrist_location_publishing_frame == ST_CAMERA_TF_FRAME:
+            rospy.logwarn("Publishing wrist location in the camera frame. Note that this should be done only during isolated testing of "
+                          "the gesture detector. For full system use, the robot frame should always be used.")
+        self.wrist_location_publishing_frame = wrist_location_publishing_frame
+        self.omit_shoulder_correction = omit_shoulder_correction
         self.initialize_class_variables()
         
     def initialize_class_variables(self):
@@ -71,7 +88,7 @@ class GestureDetector:
         self.gesture_detected_flt = False
         self.wrist_location_flt = None
         self.display_filtered_gesture_detection = True
-        self.display_raw_gesture_detection = False
+        self.display_raw_gesture_detection = True
         self.display_wrist_positions = False
         self.cond_height = False
         self.cond_frontal = False
@@ -204,6 +221,7 @@ class GestureDetector:
         
         
         shl_fixed = a*shl_to_fix
+        rospy.logerr(f"[fix_shoulder_position] Returning fixed shoulder position. \n")
         return shl_fixed
     
     def get_mid_point(self, p1, p2):
@@ -273,6 +291,9 @@ class GestureDetector:
                 else: # if right_shoulder[2] <= left_shoulder[2]:
                     self.right_side_to_camera = True
 
+        elif self.omit_shoulder_correction:
+            # print("Cannot compute the trasformation matrix since at one of the shoulders is not detected and the shoulder correction is turned off!\n")
+            return None, None
         elif left_shoulder is not None:
             self.left_side_to_camera = True
         elif right_shoulder is not None:
@@ -292,7 +313,7 @@ class GestureDetector:
             #       "It seems that the right side of the detected human is facing to the camera but the right hip is not detected.\n")
             return None, None
         
-        if self.right_side_to_camera:
+        if self.right_side_to_camera and not self.omit_shoulder_correction:
             # To compute x axis of the human frame, let's assume based on the above that left shoulder is
             # behind the right shoulder in the image (deeper into the image in camera frame). The x axis
             # should be horizontally alined with the body in such way that it grows from right shoulder to left shoulder.
@@ -304,7 +325,7 @@ class GestureDetector:
             # y axis of human frame should be vertically alined with the body
             y_HF = self.normalize(right_shoulder - right_hip)
 
-        elif self.left_side_to_camera:
+        elif self.left_side_to_camera and not self.omit_shoulder_correction:
             # To compute x axis of the human frame, let's assume based on the above that right shoulder is
             # behind the left shoulder in the image (deeper into the image in camera frame). The x axis
             # should be horizontally alined with the body in such way that it grows from right shoulder to left shoulder.
@@ -317,7 +338,7 @@ class GestureDetector:
             y_HF = self.normalize(left_shoulder - left_hip)
 
         else:
-            # No need to approximate either of the shoulders since they are both validly detected
+            # No need to approximate either of the shoulders since they are both validly detected (or the shoulder correction is manually turned off)
             x_HF = self.normalize(left_shoulder - right_shoulder)
             if right_shoulder is not None and right_hip is not None:
                 # y axis of human frame should be vertically aligned with the body
@@ -431,8 +452,15 @@ class GestureDetector:
                 self.cond_frontal = wrist_z > self.frontal_thresh
                 if self.cond_height and self.cond_frontal:
                     self.gesture_detected = True
-                    wrist_RF = self.coordinate_computation_client.from_CF_to_RF(wrist_CF, ST_CAM_ID)
-                    self.wrist_location = wrist_RF
+                    if self.wrist_location_publishing_frame == ROBOT_TF_FRAME:
+                        wrist_RF = self.coordinate_computation_client.from_CF_to_RF(wrist_CF, ST_CAM_ID)
+                        if wrist_RF is None:
+                            rospy.logwarn("Received 'None' when converting the detected wrist coordinates to robot frame. " \
+                            "Disregarding the detected gesture to avoid triggering false robot motions.")
+                            self.gesture_detected = False
+                        self.wrist_location = wrist_RF
+                    elif self.wrist_location_publishing_frame == ST_CAMERA_TF_FRAME:
+                        self.wrist_location = wrist_CF
                     return
                 
         if not arm_visible:
@@ -610,7 +638,7 @@ class GestureDetector:
                 self.detect_gesture_from_keypoint_detection(detection_with_keypoints=keypoint_detection)
                 if self.human_frame_defined():
                     gesture_detection.human_frame_detected = True
-                if self.gesture_detected == True:
+                if self.gesture_detected == True and self.wrist_location is not None:
                     gesture_detection.gesture_detected = True
                     gesture_detection.wrist_location = tuple(self.wrist_location.tolist())
                 # Drawing skeleton to the image being published

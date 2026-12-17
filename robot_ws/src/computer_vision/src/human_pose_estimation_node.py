@@ -2,6 +2,7 @@
 import rospy
 from utilities_cv import GestureDetector, HumanFrameCalibrator
 import actionlib
+import argparse
 from custom_msgs.msg import (
     CalibrateHumanFrameAction,
     CalibrateHumanFrameFeedback,
@@ -10,6 +11,8 @@ from custom_msgs.msg import (
 )
 from utilities_common.constants import(
     ST_IMAGE_TOPIC,
+    ST_CAMERA_TF_FRAME,
+    ROBOT_TF_FRAME
     )
 from sensor_msgs.msg import Image
 import numpy as np
@@ -25,11 +28,20 @@ KEYPOINT_DETECTION_CONF_THRESH = 0.5
 
 class HumanPoseEstimationNode:
 
-    def __init__(self):
+    def __init__(self, isolated_testing=False, omit_shoulder_correction=False):
         rospy.init_node("human_pose_estimation_node")
-        self.state = IDLE
+        if isolated_testing:
+            self.state = RUNNING
+            self.gesture_detector = GestureDetector(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH,
+                                                    wrist_location_publishing_frame=ST_CAMERA_TF_FRAME,
+                                                    omit_shoulder_correction=omit_shoulder_correction)
+        else:
+            self.state = IDLE
+            self.gesture_detector = GestureDetector(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH,
+                                                    wrist_location_publishing_frame=ROBOT_TF_FRAME,
+                                                    omit_shoulder_correction=False)
+
         self.calibrator = HumanFrameCalibrator(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH)
-        self.gesture_detector = GestureDetector(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH)
 
         # Action server for human frame calibration
         self.human_frame_calibration_server = actionlib.SimpleActionServer(
@@ -120,9 +132,30 @@ class HumanPoseEstimationNode:
     def run(self):
         rospy.spin()
 
-if __name__ == "__main__":
+def main(isolated_testing=False, omit_shoulder_correction=True):
     try:
-        node = HumanPoseEstimationNode()
+        node = HumanPoseEstimationNode(isolated_testing=isolated_testing,
+                                       omit_shoulder_correction=omit_shoulder_correction)
         node.run()
     except rospy.ROSInterruptException:
         pass
+
+def parse_args():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--isolated_testing",
+                        help="Set to True for isolated gesture detection testing (when running the node independently without the full physical system).", 
+                        required=False,
+                        default=False,
+                        type=bool)
+    parser.add_argument("--omit_shoulder_correction",
+                            help="Set to True for normal use with the complete physical system. Set to False for isolated ablation testing.", 
+                            required=False,
+                            default=False,
+                            type=bool)
+    args = parser.parse_args()
+    return args
+
+if __name__ == "__main__":
+    args = parse_args()
+    main(isolated_testing=args.isolated_testing, omit_shoulder_correction=args.omit_shoulder_correction)
+    

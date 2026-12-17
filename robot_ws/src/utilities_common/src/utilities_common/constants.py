@@ -1,4 +1,6 @@
 from actionlib_msgs.msg import GoalStatus
+import numpy as np
+
 # Custom error codes
 COMPLETED_SUCCESSFULLY = 1
 PLANNING_FAILED = 2
