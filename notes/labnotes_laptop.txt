@@ -1,0 +1,25 @@
+# Recording the gesture detection baseline data
+
+roslaunch realsense2_camera rs_camera.launch align_depth:=true publish_tf:=false camera:=st_camera
+
+rosbag record /st_camera/color/image_raw /st_camera/aligned_depth_to_color/image_raw /st_camera/aligned_depth_to_color/camera_info
+
+
+
+# Testing gesture detection with rosbag
+
+roscore
+
+yolo-lauri && robot-ws-lauri
+rosrun computer_vision coordinate_computation_server.py
+
+yolo-lauri && robot-ws-lauri
+rosrun computer_vision human_pose_estimation_node.py --isolated_testing True --omit_shoulder_correction True
+
+yolo-lauri && robot-ws-lauri
+rosrun computer_vision gesture_detection_filter.py
+
+cd /home/lauri/RCIM_revision_2/gesture_detection_baseline_test_data/
+rosbag play initial_test.bag
+
+rqt_image_view
