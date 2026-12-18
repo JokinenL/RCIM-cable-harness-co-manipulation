@@ -4,7 +4,11 @@ from custom_msgs.msg import GestureDetection
 from collections import deque
 import numpy as np
 
-BUFFER_SIZE = 5 # Number of stored detection messages in the buffer
+# Number of stored detection messages in the buffer
+BUFFER_SIZE = 5 # THE VALUE USED FOR THE PHYSICAL EXPERIMENT
+# BUFFER_SIZE = 10 # ALTERNATIVE VALUE TO USE FOR ISOLATED TESTING TO HIGHLIGHT THE INSTABILITY OF THE NON-SHOULDER-CORRECTED DETECTION
+
+
 DIST_THRESH = 0.1 # Greatest acceptable distance (m) between the last detection and any detection in the buffer
 DETECTION_TRESH_RATIO = 0.9 # Minimum portion of the detection messages in the buffer where the gesture is detected
 DETECTION_TRESH = DETECTION_TRESH_RATIO*BUFFER_SIZE

@@ -72,6 +72,10 @@ class GestureDetector:
                           "the gesture detector. For full system use, the robot frame should always be used.")
         self.wrist_location_publishing_frame = wrist_location_publishing_frame
         self.omit_shoulder_correction = omit_shoulder_correction
+        if omit_shoulder_correction:
+            rospy.logwarn("[gesture_detector] Shoulder correction disabled.\n")
+        else:
+            rospy.loginfo("[gesture_detector] Shoulder correction enabled.\n")
         self.initialize_class_variables()
         
     def initialize_class_variables(self):
@@ -88,7 +92,7 @@ class GestureDetector:
         self.gesture_detected_flt = False
         self.wrist_location_flt = None
         self.display_filtered_gesture_detection = True
-        self.display_raw_gesture_detection = True
+        self.display_raw_gesture_detection = False
         self.display_wrist_positions = False
         self.cond_height = False
         self.cond_frontal = False
@@ -105,6 +109,7 @@ class GestureDetector:
     def set_shoulder_width(self, shoulder_width):
         self.shoulder_width = shoulder_width
         self.min_valid_shoulder_width = 0.9 * self.shoulder_width
+        rospy.loginfo(f"[gesture_detector] Shoulder width set to {self.shoulder_width:.3f} m. Minimum valid shoulder width set to {self.min_valid_shoulder_width:.3f} m.\n")
 
         
     def transform_to_human_frame(self, point_CF):
@@ -221,7 +226,6 @@ class GestureDetector:
         
         
         shl_fixed = a*shl_to_fix
-        rospy.logerr(f"[fix_shoulder_position] Returning fixed shoulder position. \n")
         return shl_fixed
     
     def get_mid_point(self, p1, p2):

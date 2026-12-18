@@ -28,10 +28,17 @@ KEYPOINT_DETECTION_CONF_THRESH = 0.5
 
 class HumanPoseEstimationNode:
 
-    def __init__(self, isolated_testing=False, omit_shoulder_correction=False):
+    def __init__(self, pre_calibrated_shoulder_width=None, isolated_testing=False, require_calibration=False, omit_shoulder_correction=False):
         rospy.init_node("human_pose_estimation_node")
         if isolated_testing:
-            self.state = RUNNING
+            if require_calibration:
+                if pre_calibrated_shoulder_width is not None:
+                    rospy.logwarn("[human_pose_estimation_node] Warning: Pre-calibrated shoulder width provided while also requiring calibration. "
+                                  "The pre-calibrated value will be ignored and the calibration will be performed instead.\n")
+                    pre_calibrated_shoulder_width = None
+                self.state = CALIBRATING
+            else:
+                self.state = RUNNING
             self.gesture_detector = GestureDetector(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH,
                                                     wrist_location_publishing_frame=ST_CAMERA_TF_FRAME,
                                                     omit_shoulder_correction=omit_shoulder_correction)
@@ -40,6 +47,11 @@ class HumanPoseEstimationNode:
             self.gesture_detector = GestureDetector(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH,
                                                     wrist_location_publishing_frame=ROBOT_TF_FRAME,
                                                     omit_shoulder_correction=False)
+
+        if pre_calibrated_shoulder_width is not None:
+            self.gesture_detector.set_shoulder_width(float(pre_calibrated_shoulder_width))
+            rospy.loginfo(f"[human_pose_estimation_node] Pre-calibrated shoulder width provided: {pre_calibrated_shoulder_width} meters. Skipping calibration and using this value directly.\n")
+            self.state = RUNNING
 
         self.calibrator = HumanFrameCalibrator(conf_thresh=KEYPOINT_DETECTION_CONF_THRESH)
 
@@ -132,9 +144,11 @@ class HumanPoseEstimationNode:
     def run(self):
         rospy.spin()
 
-def main(isolated_testing=False, omit_shoulder_correction=True):
+def main(pre_calibrated_shoulder_width=None, isolated_testing=False, require_calibration=False, omit_shoulder_correction=True):
     try:
-        node = HumanPoseEstimationNode(isolated_testing=isolated_testing,
+        node = HumanPoseEstimationNode(pre_calibrated_shoulder_width=pre_calibrated_shoulder_width,
+                                       isolated_testing=isolated_testing,
+                                       require_calibration=require_calibration,
                                        omit_shoulder_correction=omit_shoulder_correction)
         node.run()
     except rospy.ROSInterruptException:
@@ -142,8 +156,18 @@ def main(isolated_testing=False, omit_shoulder_correction=True):
 
 def parse_args():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--pre_calibrated_shoulder_width",
+                        help="Shoulder width in meters. If provided, the node will skip calibration and use this value directly. If not provided, the node is "
+                             "initialized with a generic default shoulder width and additional calibration process can be performed later to adjust this value " 
+                             "for the specific user.",
+                        required=False,)
     parser.add_argument("--isolated_testing",
                         help="Set to True for isolated gesture detection testing (when running the node independently without the full physical system).", 
+                        required=False,
+                        default=False,
+                        type=bool)
+    parser.add_argument("--require_calibration",
+                        help="Set to True if calibration is desired before isolated testing. False by default.", 
                         required=False,
                         default=False,
                         type=bool)
@@ -157,5 +181,5 @@ def parse_args():
 
 if __name__ == "__main__":
     args = parse_args()
-    main(isolated_testing=args.isolated_testing, omit_shoulder_correction=args.omit_shoulder_correction)
+    main(pre_calibrated_shoulder_width=args.pre_calibrated_shoulder_width, isolated_testing=args.isolated_testing, require_calibration=args.require_calibration, omit_shoulder_correction=args.omit_shoulder_correction)
     
