@@ -23,3 +23,17 @@ cd /home/lauri/RCIM_revision_2/gesture_detection_baseline_test_data/
 rosbag play initial_test.bag
 
 rqt_image_view
+
+# Running the AprilTag-based harness keypoint detector
+
+## In general
+python3 realsenseApriltagCablerecog/tag_recog_from_image.py \
+    --images-dir /path/to/initial_testing_subset \
+    --target-positions /path/to/target_positions.json \
+    --tag-ids 1 2 \
+    --threshold 10 \
+    --visualize
+  
+## Specifically with my laptop
+cd /home/lauri/RCIM_revision_2/realsenseApriltagCablerecog-main
+python3 realsenseApriltagCablerecog/tag_recog_from_image.py --images-dir /home/lauri/RCIM_revision_2/harness_detection_baseline_test_data/combined --threshold 33 --visualize
